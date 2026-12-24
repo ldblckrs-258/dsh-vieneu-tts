@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "VieNeu Vietnamese voices",
+    "description": "Read assistant replies aloud with 33 Vietnamese voices from a VieNeu-TTS server on your computer. Enable Read aloud before installing this plugin, start the server, then choose a voice in Plugins > Read aloud."
+  }
+}

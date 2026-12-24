@@ -1,0 +1,7 @@
+- id: text-to-speech
+  config:
+    defaultProvider: vieneu
+
+- insert:
+    - id: vieneu-tts
+      name: dsh-vieneu-tts

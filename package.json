@@ -1,0 +1,65 @@
+{
+  "name": "dsh-vieneu-tts",
+  "version": "0.1.0",
+  "description": "Vietnamese read-aloud voices for DeepSeek Harness through a local VieNeu-TTS server",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "tts",
+    "text-to-speech",
+    "vietnamese",
+    "vieneu"
+  ],
+  "homepage": "https://github.com/ldblckrs-258/dsh-vieneu-tts#readme",
+  "bugs": "https://github.com/ldblckrs-258/dsh-vieneu-tts/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ldblckrs-258/dsh-vieneu-tts.git"
+  },
+  "license": "MIT",
+  "author": "ldblckrs-258",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "icon": "./icon.svg",
+  "files": [
+    "index.js",
+    "client.js",
+    "speech.js",
+    "voices.js",
+    "cordis.patch.yml",
+    "icon.svg",
+    "locale/*.json",
+    "docs"
+  ],
+  "engines": {
+    "dsh": ">=0.3.0-rc.1 <0.4.0 || >=0.4.0-alpha.1 <0.5.0"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-text-to-speech": ">=0.3.0-rc.1 <0.4.0 || >=0.4.0-alpha.1 <0.5.0",
+    "@deepseek-ai/schemastery": "*"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-plugin-manager"
+      ]
+    }
+  }
+}
