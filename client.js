@@ -2,7 +2,7 @@ window.__ModuleLoader__.load({
   id: 'dsh-vieneu-tts',
   factory(require) {
     const { createElement: h } = require('react')
-    const { SettingsForm, SettingsFormModel, SettingsValueField, Tag, settingsTextField } = require('@deepseek-ai/dsh-client-ui-primitives/client')
+    const { SettingsForm, SettingsFormModel, SettingsValueField, Tag, settingsNumberField, settingsTextField } = require('@deepseek-ai/dsh-client-ui-primitives/client')
 
     const NS = 'vieneu-tts'
     const STYLES = ['auto', 'tu_nhien', 'tin_tuc', 'doc_truyen']
@@ -17,10 +17,16 @@ window.__ModuleLoader__.load({
       'style.tu_nhien': 'Natural',
       'style.tin_tuc': 'News',
       'style.doc_truyen': 'Storytelling',
+      serverDirectory: 'VieNeu folder',
+      serverDirectoryHint: 'Full path of the folder that contains the vieneu program, for example ~/vieneu. VieNeu then starts when a reply is read and stops with DSH. Leave empty to start VieNeu yourself.',
+      serverDirectoryInvalid: 'Enter a full path, for example ~/vieneu or C:\\vieneu.',
+      threads: 'CPU threads',
+      threadsHint: 'From 1 to 16. Applies only to VieNeu started from the folder above.',
+      threadsInvalid: 'Enter a whole number from 1 to 16.',
       baseURL: 'VieNeu server address',
       baseURLHint: 'Reply text is sent to this address.',
       baseURLInvalid: 'Enter an address that starts with http:// or https://.',
-      note: 'Changes apply from the next part of a reply that is read. Choose the voice in Plugins > Read aloud.',
+      note: 'Changes apply from the next part of a reply that is read. Changing the folder, threads or address stops the VieNeu that this plugin started, and any reading in progress. Choose the voice in Plugins > Read aloud.',
       overridden: 'Changed',
       reset: 'Reset to default',
       readOnly: 'Settings are read-only here.',
@@ -39,10 +45,16 @@ window.__ModuleLoader__.load({
       'style.tu_nhien': '自然',
       'style.tin_tuc': '新闻',
       'style.doc_truyen': '讲故事',
+      serverDirectory: 'VieNeu 文件夹',
+      serverDirectoryHint: 'vieneu 程序所在文件夹的完整路径，例如 ~/vieneu。填写后，朗读时会自动启动 VieNeu，并随 DSH 一起停止。留空则由你自行启动 VieNeu。',
+      serverDirectoryInvalid: '请输入完整路径，例如 ~/vieneu 或 C:\\vieneu。',
+      threads: 'CPU 线程数',
+      threadsHint: '1 到 16。仅对从上述文件夹启动的 VieNeu 生效。',
+      threadsInvalid: '请输入 1 到 16 之间的整数。',
       baseURL: 'VieNeu 服务地址',
       baseURLHint: '回复文本会发送到此地址。',
       baseURLInvalid: '请输入以 http:// 或 https:// 开头的地址。',
-      note: '更改从下一段朗读开始生效。音色请在“插件 > 语音朗读”中选择。',
+      note: '更改从下一段朗读开始生效。更改文件夹、线程数或地址会停止由本插件启动的 VieNeu 以及正在进行的朗读。音色请在“插件 > 语音朗读”中选择。',
       overridden: '已更改',
       reset: '恢复默认',
       readOnly: '此处的设置为只读。',
@@ -61,14 +73,26 @@ window.__ModuleLoader__.load({
         return value >= 0.5 && value <= 2 ? { kind: 'set', value } : undefined
       },
     }
-    const address = settingsTextField('baseURL')
-    const addressField = {
-      ...address,
+    const threadsField = {
+      ...settingsNumberField('threads'),
       parse: (text) => {
-        const write = address.parse(text)
-        return write.kind === 'clear' || /^https?:\/\/\S+$/.test(write.value) ? write : undefined
+        if (text.trim() === '') return { kind: 'clear' }
+        const value = Number(text)
+        return Number.isInteger(value) && value >= 1 && value <= 16 ? { kind: 'set', value } : undefined
       },
     }
+    const matchingField = (name, pattern) => {
+      const field = settingsTextField(name)
+      return {
+        ...field,
+        parse: (text) => {
+          const write = field.parse(text)
+          return write.kind === 'clear' || pattern.test(write.value) ? write : undefined
+        },
+      }
+    }
+    const addressField = matchingField('baseURL', /^https?:\/\/\S+$/)
+    const directoryField = matchingField('serverDirectory', /^(~|\/|[A-Za-z]:[\\/]|\\\\)/)
 
     const small = { margin: 0, fontSize: 12, lineHeight: 1.5, color: 'var(--dsw-alias-label-tertiary)' }
 
@@ -99,6 +123,8 @@ window.__ModuleLoader__.load({
       },
       h(SettingsValueField, field('speed')),
       h(StyleField, { t, state: form.style, disabled, onEdit: text => edit('style', text), onReset: () => resetField('style') }),
+      h(SettingsValueField, field('serverDirectory')),
+      h(SettingsValueField, field('threads')),
       h(SettingsValueField, field('baseURL')),
       h('p', { style: small }, t('note')))
     }
@@ -107,9 +133,12 @@ window.__ModuleLoader__.load({
       inject: ['slots', 'locale', 'configForms'],
       apply(ctx) {
         ctx.effect(() => ctx.locale.register(NS, { en, zh }), 'vieneu-tts: dictionaries')
-        const model = new SettingsFormModel(ctx.configForms.get('vieneu-tts'), [speedField, settingsTextField('style'), addressField])
+        const model = new SettingsFormModel(ctx.configForms.get('vieneu-tts'), [speedField, settingsTextField('style'), directoryField, threadsField, addressField])
         ctx.effect(() => () => model.dispose(), 'vieneu-tts: settings form')
-        const form = model.bind(() => ({ shell: model.shell(), speed: model.field('speed'), style: model.field('style'), baseURL: model.field('baseURL') }))
+        const form = model.bind(() => ({
+          shell: model.shell(), speed: model.field('speed'), style: model.field('style'),
+          serverDirectory: model.field('serverDirectory'), threads: model.field('threads'), baseURL: model.field('baseURL'),
+        }))
         ctx.slots.inject('plugins.bundle.config', () => ctx.slots.register({
           name: 'plugins.bundle.config', key: 'dsh-vieneu-tts', locale: NS, inject: () => ({ hooks: { form }, ...model.actions() }),
         }, Settings))
