@@ -1,5 +1,7 @@
 # dsh-vieneu-tts
 
+[![npm](https://img.shields.io/npm/v/dsh-vieneu-tts)](https://www.npmjs.com/package/dsh-vieneu-tts)
+
 [English](README.md) | Tiếng Việt
 
 Plugin cho [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (DSH) để đọc câu trả lời của trợ lý bằng tiếng Việt. Plugin thêm 33 giọng [VieNeu-TTS](https://github.com/pnnbao97/VieNeu-TTS) (Bắc, Trung, Nam) vào tính năng **Read aloud** có sẵn của DSH. Giọng nói do server VieNeu tạo ngay trên máy bạn, nên không mất phí theo ký tự và nội dung không gửi lên dịch vụ giọng nói đám mây.

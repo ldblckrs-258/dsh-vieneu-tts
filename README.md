@@ -1,5 +1,7 @@
 # dsh-vieneu-tts
 
+[![npm](https://img.shields.io/npm/v/dsh-vieneu-tts)](https://www.npmjs.com/package/dsh-vieneu-tts)
+
 English | [Tiếng Việt](README.vi.md)
 
 A [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (DSH) plugin that reads assistant replies aloud in Vietnamese. It adds 33 [VieNeu-TTS](https://github.com/pnnbao97/VieNeu-TTS) voices (Northern, Central and Southern) to DSH's built-in **Read aloud** feature. Speech is made by a VieNeu server on your own computer, so there is no per-character fee and the text is not sent to a cloud speech service.
