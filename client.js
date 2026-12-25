@@ -1,10 +1,11 @@
 window.__ModuleLoader__.load({
   id: 'dsh-vieneu-tts',
   factory(require) {
-    const { createElement: h } = require('react')
-    const { SettingsForm, SettingsFormModel, SettingsValueField, Tag, settingsNumberField, settingsTextField } = require('@deepseek-ai/dsh-client-ui-primitives/client')
+    const { createElement: h, useCallback, useEffect, useState } = require('react')
+    const { Button, SettingsForm, SettingsFormModel, SettingsValueField, Tag, settingsNumberField, settingsTextField } = require('@deepseek-ai/dsh-client-ui-primitives/client')
 
     const NS = 'vieneu-tts'
+    const INSTALL_ROUTE = 'vieneu-tts/install'
     const STYLES = ['auto', 'tu_nhien', 'tin_tuc', 'doc_truyen']
 
     const en = {
@@ -18,10 +19,18 @@ window.__ModuleLoader__.load({
       'style.tin_tuc': 'News',
       'style.doc_truyen': 'Storytelling',
       serverDirectory: 'VieNeu folder',
-      serverDirectoryHint: 'Full path of the folder that contains the vieneu program, for example ~/vieneu. VieNeu then starts when a reply is read and stops with DSH. Leave empty to start VieNeu yourself.',
+      serverDirectoryHint: 'Only needed to use your own copy of VieNeu: the full path of the folder that contains the vieneu program, for example ~/vieneu. Leave empty to use the VieNeu downloaded here, or one you start yourself.',
       serverDirectoryInvalid: 'Enter a full path, for example ~/vieneu or C:\\vieneu.',
+      'install.absent': 'VieNeu, the program that makes the voices, is not downloaded yet. The download is about {total} MB, from GitHub and Hugging Face. You do not need it if you run VieNeu yourself.',
+      'install.start': 'Download VieNeu',
+      'install.downloading': 'Downloading VieNeu: {received} of {total} MB',
+      'install.cancel': 'Cancel',
+      'install.failed': 'VieNeu could not be downloaded: {detail}',
+      'install.retry': 'Try again',
+      'install.installed': 'VieNeu {version} is downloaded. It starts when a reply is read and stops with DSH.',
+      'install.unsupported': 'There is no VieNeu download for this type of computer. Run VieNeu yourself and enter its address below.',
       threads: 'CPU threads',
-      threadsHint: 'From 1 to 16. Applies only to VieNeu started from the folder above.',
+      threadsHint: 'From 1 to 16. Applies only to a VieNeu that this plugin starts.',
       threadsInvalid: 'Enter a whole number from 1 to 16.',
       baseURL: 'VieNeu server address',
       baseURLHint: 'Reply text is sent to this address.',
@@ -46,10 +55,18 @@ window.__ModuleLoader__.load({
       'style.tin_tuc': '新闻',
       'style.doc_truyen': '讲故事',
       serverDirectory: 'VieNeu 文件夹',
-      serverDirectoryHint: 'vieneu 程序所在文件夹的完整路径，例如 ~/vieneu。填写后，朗读时会自动启动 VieNeu，并随 DSH 一起停止。留空则由你自行启动 VieNeu。',
+      serverDirectoryHint: '仅在使用你自己的 VieNeu 时需要：vieneu 程序所在文件夹的完整路径，例如 ~/vieneu。留空则使用在此处下载的 VieNeu，或你自行启动的 VieNeu。',
       serverDirectoryInvalid: '请输入完整路径，例如 ~/vieneu 或 C:\\vieneu。',
+      'install.absent': '尚未下载生成语音的程序 VieNeu。下载量约 {total} MB，来自 GitHub 和 Hugging Face。如果你自行运行 VieNeu，则无需下载。',
+      'install.start': '下载 VieNeu',
+      'install.downloading': '正在下载 VieNeu：{received} / {total} MB',
+      'install.cancel': '取消',
+      'install.failed': '无法下载 VieNeu：{detail}',
+      'install.retry': '重试',
+      'install.installed': '已下载 VieNeu {version}。朗读时自动启动，并随 DSH 一起停止。',
+      'install.unsupported': '没有适用于此类电脑的 VieNeu 下载。请自行运行 VieNeu，并在下方填写其地址。',
       threads: 'CPU 线程数',
-      threadsHint: '1 到 16。仅对从上述文件夹启动的 VieNeu 生效。',
+      threadsHint: '1 到 16。仅对由本插件启动的 VieNeu 生效。',
       threadsInvalid: '请输入 1 到 16 之间的整数。',
       baseURL: 'VieNeu 服务地址',
       baseURLHint: '回复文本会发送到此地址。',
@@ -109,6 +126,32 @@ window.__ModuleLoader__.load({
         h('p', { id: 'vieneu-style-hint', style: small }, t('styleHint')))
     }
 
+    function Installer({ t }) {
+      const [state, setState] = useState()
+      const send = useCallback(async (method) => {
+        const next = await fetch(INSTALL_ROUTE, { method }).then(response => response.ok ? response.json() : undefined).catch(() => undefined)
+        // A new object, even after a failed request, keeps the polling below going.
+        setState(previous => next ?? (previous && { ...previous }))
+      }, [])
+      useEffect(() => { void send('GET') }, [send])
+      useEffect(() => {
+        if (state?.phase !== 'downloading') return
+        const timer = setTimeout(() => { void send('GET') }, 1000)
+        return () => { clearTimeout(timer) }
+      }, [state, send])
+      if (state === undefined) return null
+      const { phase } = state
+      const megabytes = bytes => String(Math.round(bytes / 1e6))
+      const text = t(`install.${phase}`, { received: megabytes(state.received), total: megabytes(state.total), version: state.version, detail: state.detail })
+      const button = (key, method, variant) => h(Button, { variant, size: 'sm', onClick: () => { void send(method) } }, t(`install.${key}`))
+      return h('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 8, padding: '12px 0', borderBottom: '0.5px solid var(--dsw-alias-border-l2)' } },
+        h('p', { id: 'vieneu-install', style: { ...small, fontSize: 13, overflowWrap: 'anywhere', color: 'var(--dsw-alias-label-primary)' } }, text),
+        phase === 'downloading' && h('progress', { 'aria-labelledby': 'vieneu-install', value: state.received, max: state.total, style: { width: '100%' } }),
+        phase === 'downloading' && button('cancel', 'DELETE', 'outline'),
+        phase === 'absent' && button('start', 'POST', 'primary'),
+        phase === 'failed' && button('retry', 'POST', 'primary'))
+    }
+
     function Settings({ t, useForm, edit, resetField, save, discard }) {
       const form = useForm(snapshot => snapshot)
       const disabled = !form.shell.writable
@@ -121,6 +164,7 @@ window.__ModuleLoader__.load({
         flushStart: true, state: form.shell, onSave: save, onDiscard: discard,
         labels: { unavailable: t('unavailable'), readOnly: t('readOnly'), saveFailed: t('saveFailed'), save: t('save'), saving: t('saving') },
       },
+      form.serverDirectory.text === '' && h(Installer, { t }),
       h(SettingsValueField, field('speed')),
       h(StyleField, { t, state: form.style, disabled, onEdit: text => edit('style', text), onReset: () => resetField('style') }),
       h(SettingsValueField, field('serverDirectory')),

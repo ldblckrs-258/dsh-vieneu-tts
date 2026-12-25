@@ -8,20 +8,14 @@ Plugin cho [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (
 
 ## Yêu cầu
 
-- DSH 0.3 hoặc 0.4, dùng giao diện web. Đã thử trên 0.3.0-rc.4 và 0.4.0-alpha.1, máy macOS.
-- [VieNeu-TTS-Rust](https://github.com/vuisme/VieNeu-TTS-Rust). Đã thử với v0.2.7 và model mặc định `base`.
+- DSH 0.3 hoặc 0.4, dùng giao diện web. Đã thử trên 0.3.0-rc.4 và 0.4.0-alpha.1.
+- macOS (Apple silicon hoặc Intel), Linux (x64 hoặc arm64) hoặc Windows (x64), còn trống khoảng 450 MB. Mới chỉ thử trên máy Mac Apple silicon.
 
 ## Cài đặt
 
-**1. Tải VieNeu.** Tải bản cho hệ điều hành của bạn ở [trang phát hành VieNeu](https://github.com/vuisme/VieNeu-TTS-Rust/releases/latest), giải nén, rồi tải model giọng nói (khoảng 350–400 MB) bằng cách chạy lệnh này một lần trong thư mục đó:
+**1. Bật Read aloud** trong DSH: mở **Plugins**, tìm **Read aloud** ở phần plugin thử nghiệm rồi bật lên. Làm bước này trước bước 2, vì plugin cài sau cùng quyết định dịch vụ giọng nói được dùng.
 
-```sh
-./vieneu download
-```
-
-**2. Bật Read aloud** trong DSH: mở **Plugins**, tìm **Read aloud** ở phần plugin thử nghiệm rồi bật lên. Làm bước này trước bước 3, vì plugin cài sau cùng quyết định dịch vụ giọng nói được dùng.
-
-**3. Cài plugin này.** Trong **Plugins**, bấm **Add plugin**, nhập `dsh-vieneu-tts`, bấm **Install** rồi **Enable now**. Khởi động lại DSH nếu được yêu cầu.
+**2. Cài plugin này.** Trong **Plugins**, bấm **Add plugin**, nhập `dsh-vieneu-tts`, bấm **Install** rồi **Enable now**. Khởi động lại DSH nếu được yêu cầu.
 
 Hoặc cài bằng dòng lệnh, rồi khởi động lại DSH:
 
@@ -29,17 +23,22 @@ Hoặc cài bằng dòng lệnh, rồi khởi động lại DSH:
 dsh plugin --profile web add dsh-vieneu-tts
 ```
 
-**4. Điền thư mục VieNeu.** Mở **Plugins > VieNeu Vietnamese voices**, nhập đường dẫn đầy đủ của thư mục ở bước 1 vào ô **VieNeu folder**, ví dụ `~/vieneu`, rồi lưu. Từ đó VieNeu tự bật khi có câu trả lời cần đọc và tắt cùng DSH.
+**3. Tải VieNeu.** Mở **Plugins > VieNeu Vietnamese voices** rồi bấm **Download VieNeu** (khoảng 412 MB). Tải xong, VieNeu tự bật khi có câu trả lời cần đọc và tắt cùng DSH.
 
-### Tự chạy VieNeu
+Nút này tải [VieNeu-TTS-Rust](https://github.com/vuisme/VieNeu-TTS-Rust) 0.2.7 từ GitHub và kiểm tra mã SHA-256 trước khi chạy. Sau đó VieNeu tải model giọng nói từ GitHub và Hugging Face. Tất cả nằm trong `~/.local/share/dsh-vieneu-tts`. Gỡ plugin không xóa thư mục này; hãy tự xóa nếu muốn lấy lại dung lượng.
 
-Để trống ô **VieNeu folder** và giữ lệnh này chạy trong lúc dùng Read aloud:
+### Dùng VieNeu có sẵn của bạn
+
+Không cần tải nếu bạn đã có [VieNeu-TTS-Rust](https://github.com/vuisme/VieNeu-TTS-Rust) và model `base` của nó:
+
+- Để plugin tự bật, nhập đường dẫn đầy đủ của thư mục chứa chương trình `vieneu` vào ô **VieNeu folder**, ví dụ `~/vieneu`.
+- Để tự chạy, để trống ô **VieNeu folder** và giữ lệnh này chạy trong lúc dùng Read aloud:
 
 ```sh
 ./vieneu serve --host 127.0.0.1 --port 8080 --threads 4
 ```
 
-Nếu đã có server trả lời ở địa chỉ server, plugin luôn dùng server đó, kể cả khi bạn đã điền thư mục.
+Nếu đã có server trả lời ở địa chỉ server, plugin luôn dùng server đó.
 
 ## Sử dụng
 
@@ -63,7 +62,7 @@ Năm mục đầu trong bảng chỉnh được ngay trong DSH như trên. Với
 | --- | --- | --- |
 | `speed` | `1` | Tốc độ đọc, từ `0.5` đến `2` |
 | `style` | `auto` | Phong cách đọc: `auto` (tự động), `tu_nhien` (tự nhiên), `tin_tuc` (tin tức) hoặc `doc_truyen` (đọc truyện) |
-| `serverDirectory` | trống | Thư mục chứa chương trình `vieneu`. Khi có giá trị, plugin tự bật và tắt VieNeu |
+| `serverDirectory` | trống | Thư mục chứa chương trình `vieneu` của riêng bạn. Khi để trống, plugin dùng VieNeu đã tải bằng nút, hoặc server bạn tự chạy |
 | `threads` | `4` | Số luồng CPU cho VieNeu do plugin bật, từ `1` đến `16` |
 | `baseURL` | `http://127.0.0.1:8080` | Địa chỉ server VieNeu. Plugin chỉ tự bật được VieNeu ở địa chỉ `http://127.0.0.1` hoặc `http://localhost` |
 | `apiKeyFile` | `~/.local/share/vieneu/api-key` | File chứa key của server; không cần nếu server không đặt key. Ghi đường dẫn đầy đủ, không dùng `~` |
@@ -88,10 +87,11 @@ VieNeu giải phóng model khỏi RAM sau 10 phút không đọc, và nạp lạ
 
 | Hiện tượng | Cách xử lý |
 | --- | --- |
-| Menu hiện giọng DeepSeek, hoặc log ghi `Read aloud uses "deepseek-tts"` | Read aloud được bật sau khi cài plugin. Gỡ plugin này, cài lại như bước 3, rồi khởi động lại DSH |
+| Menu hiện giọng DeepSeek, hoặc log ghi `Read aloud uses "deepseek-tts"` | Read aloud được bật sau khi cài plugin. Gỡ plugin này, cài lại như bước 2, rồi khởi động lại DSH |
+| "VieNeu could not be downloaded" | Thông báo có ghi lý do. Bấm **Try again** để tải tiếp phần model còn thiếu. Nếu mạng của bạn cần proxy, đặt `HTTPS_PROXY` trước khi chạy DSH |
 | "Speech synthesis is unavailable right now" | Log của DSH, trong terminal đang chạy DSH, ghi rõ lý do; xem các dòng dưới |
-| Log ghi `VieNeu did not start` | Có `ENOENT`: thư mục VieNeu không chứa chương trình `vieneu`. Có `Address already in use`: chương trình khác đang dùng cổng đó, hãy đổi địa chỉ server, ví dụ `http://127.0.0.1:8090`. Nếu báo thiếu tệp, chạy lại `./vieneu download` trong thư mục VieNeu |
-| Log ghi `VieNeu is not reachable` | Điền thư mục VieNeu, hoặc tự chạy server và kiểm tra địa chỉ server |
+| Log ghi `VieNeu did not start` | Có `ENOENT`: thư mục trong ô **VieNeu folder** không chứa chương trình `vieneu`. Có `Address already in use`: chương trình khác đang dùng cổng đó, hãy đổi địa chỉ server, ví dụ `http://127.0.0.1:8090`. Nếu báo thiếu tệp, chạy `./vieneu download` trong thư mục đó |
+| Log ghi `VieNeu is not reachable` | Bấm **Download VieNeu** trong phần cài đặt của plugin. Nếu bạn tự chạy VieNeu, kiểm tra server đang chạy và địa chỉ server đúng |
 | Log ghi `VieNeu answered HTTP 401` | Server yêu cầu key: lưu key vào file `apiKeyFile` |
 | Log ghi `VieNeu speaks at 24000 Hz` | Server đang chạy model `nano`: đặt `sampleRate` và `voices`, hoặc dùng model `base` |
 
@@ -105,4 +105,4 @@ Plugin viết bằng JavaScript thuần, không cần build. Test dùng server g
 
 ## Giấy phép và ghi công
 
-[MIT](LICENSE). Gói này không chứa code, model hay âm thanh của VieNeu. Giọng nói đến từ [VieNeu-TTS](https://github.com/pnnbao97/VieNeu-TTS) của Pham Nguyen Ngoc Bao và model [VieNeu-TTS-v3-Turbo](https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Turbo); server là [VieNeu-TTS-Rust](https://github.com/vuisme/VieNeu-TTS-Rust) của vuisme. Cả ba là dự án riêng, phát hành theo Apache-2.0. Đây là plugin cộng đồng, không thuộc DeepSeek hay nhóm tác giả VieNeu.
+[MIT](LICENSE). Gói này không chứa code, model hay âm thanh của VieNeu; nút tải lấy chúng từ nơi phát hành gốc. Giọng nói đến từ [VieNeu-TTS](https://github.com/pnnbao97/VieNeu-TTS) của Pham Nguyen Ngoc Bao và model [VieNeu-TTS-v3-Turbo](https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Turbo); server là [VieNeu-TTS-Rust](https://github.com/vuisme/VieNeu-TTS-Rust) của vuisme. Cả ba là dự án riêng, phát hành theo Apache-2.0. Đây là plugin cộng đồng, không thuộc DeepSeek hay nhóm tác giả VieNeu.

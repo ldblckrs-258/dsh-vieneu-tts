@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { SpeechFailure } from './speech.js'
 
-const PROGRAM = process.platform === 'win32' ? 'vieneu.exe' : 'vieneu'
+export const PROGRAM = process.platform === 'win32' ? 'vieneu.exe' : 'vieneu'
 const LOCAL_HOSTS = ['127.0.0.1', 'localhost']
 const UNLOAD_MODEL_AFTER_SECONDS = 600
 const POLL_MS = 50
@@ -23,19 +23,19 @@ async function answers(baseURL) {
 }
 
 // DSH's environment can hold model keys, which VieNeu has no use for.
-function environment(apiKey) {
+export function environment(apiKey) {
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/KEY|SECRET|TOKEN|PASSWORD/i.test(name)))
   return apiKey ? { ...env, VIENEU_API_KEY: apiKey } : env
 }
 
-function launch({ directory, threads, baseURL, apiKey }) {
+function launch({ directory, home, threads, baseURL, apiKey }) {
   const { protocol, hostname, port } = new URL(baseURL)
   if (protocol !== 'http:' || !LOCAL_HOSTS.includes(hostname)) {
     throw new SpeechFailure('service-unavailable', `VieNeu is not reachable at ${baseURL}, and it can only be started at an http://127.0.0.1 or http://localhost address`)
   }
   const cwd = directory.replace(/^~(?=$|[\\/])/, homedir())
   const program = join(cwd, PROGRAM)
-  const child = spawn(program, ['serve', '--host', '127.0.0.1', '--port', port || '80', '--threads', String(threads), '--idle-timeout', String(UNLOAD_MODEL_AFTER_SECONDS)],
+  const child = spawn(program, ['serve', '--host', '127.0.0.1', '--port', port || '80', '--threads', String(threads), '--idle-timeout', String(UNLOAD_MODEL_AFTER_SECONDS), ...(home ? ['--home', home] : [])],
     { cwd, env: environment(apiKey), stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true })
 
   const running = { child, ended: undefined }
@@ -72,6 +72,7 @@ export class VieNeuServer {
   /**
    * Resolves once a server answers at `baseURL`. A server that already answers there is used as it is;
    * otherwise VieNeu is started from `directory`, or restarted when it was started with other options.
+   * `home` names the folder of the voice model when it is not in `directory`.
    */
   async ensure(options, signal) {
     signal.throwIfAborted()
